@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Funmi — Economist</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@300;400&family=Syne:wght@400;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink: #0d0d0d;
+      --paper: #f5f0e8;
+      --cream: #ede8dc;
+      --gold: #c9a84c;
+      --gold-light: #e8d08a;
+      --muted: #7a7060;
+      --accent: #2a4a3e;
+      --line: rgba(13,13,13,0.12);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Mono', monospace;
+      background: var(--paper);
+      color: var(--ink);
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* Custom cursor */
+    .cursor {
+      width: 10px; height: 10px;
+      background: var(--gold);
+      border-radius: 50%;
+      position: fixed; top: 0; left: 0;
+      pointer-events: none;
+      z-index: 9999;
+      transition: transform 0.15s ease;
+      mix-blend-mode: multiply;
+    }
+    .cursor-ring {
+      width: 36px; height: 36px;
+      border: 1.5px solid var(--gold);
+      border-radius: 50%;
+      position: fixed; top: 0; left: 0;
+      pointer-events: none;
+      z-index: 9998;
+      transition: transform 0.35s ease, width 0.3s, height 0.3s, opacity 0.3s;
+    }
+    .cursor-ring.expand { width: 60px; height: 60px; opacity: 0.5; }
+
+    /* Noise texture overlay */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.035'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9997;
+      opacity: 0.4;
+    }
+
+    /* NAV */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.5rem 3rem;
+      mix-blend-mode: multiply;
+    }
+    .nav-logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+    .nav-links a {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--ink);
+      text-decoration: none;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .nav-links a:hover { opacity: 1; }
+
+    .hamburger {
+      display: none; flex-direction: column; gap: 5px;
+      background: none; border: none; cursor: none;
+    }
+    .hamburger span {
+      display: block; width: 24px; height: 1.5px;
+      background: var(--ink);
+      transition: all 0.3s;
+    }
+
+    /* HERO */
+    .hero {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      padding: 8rem 3rem 4rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-bg-grid {
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(var(--line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line) 1px, transparent 1px);
+      background-size: 60px 60px;
+      opacity: 0.5;
+    }
+
+    .hero-left { position: relative; z-index: 2; }
+
+    .hero-eyebrow {
+      font-size: 0.7rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 1.5rem;
+      opacity: 0;
+      animation: fadeUp 0.8s 0.2s forwards;
+    }
+
+    .hero-name {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(4rem, 8vw, 7.5rem);
+      line-height: 0.95;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 1.5rem;
+      opacity: 0;
+      animation: fadeUp 0.9s 0.4s forwards;
+    }
+
+    .hero-name em {
+      font-style: italic;
+      color: var(--gold);
+    }
+
+    .hero-tagline {
+      font-size: 0.85rem;
+      line-height: 1.8;
+      color: var(--muted);
+      max-width: 380px;
+      margin-bottom: 3rem;
+      opacity: 0;
+      animation: fadeUp 0.9s 0.6s forwards;
+    }
+
+    .hero-cta {
+      display: inline-flex; align-items: center; gap: 1rem;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--ink);
+      text-decoration: none;
+      border-bottom: 1.5px solid var(--gold);
+      padding-bottom: 0.4rem;
+      opacity: 0;
+      animation: fadeUp 0.9s 0.8s forwards;
+      transition: gap 0.3s;
+    }
+    .hero-cta:hover { gap: 1.5rem; }
+    .hero-cta svg { width: 18px; }
+
+    .hero-right {
+      position: relative; z-index: 2;
+      display: flex; justify-content: center; align-items: center;
+    }
+
+    .hero-graphic {
+      width: min(420px, 100%);
+      aspect-ratio: 1;
+      position: relative;
+      opacity: 0;
+      animation: fadeIn 1.2s 0.6s forwards;
+    }
+
+    .hero-graphic svg {
+      width: 100%; height: 100%;
+    }
+
+    .hero-stat-pill {
+      position: absolute;
+      background: var(--ink);
+      color: var(--paper);
+      padding: 0.9rem 1.4rem;
+      display: flex; flex-direction: column;
+      border-radius: 2px;
+    }
+    .hero-stat-pill .num {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--gold);
+      line-height: 1;
+    }
+    .hero-stat-pill .label {
+      font-size: 0.6rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      opacity: 0.6;
+      margin-top: 0.3rem;
+    }
+
+    .pill-1 { bottom: 10%; left: -5%; animation: float 4s 1s ease-in-out infinite; }
+    .pill-2 { top: 12%; right: -2%; animation: float 4s 2s ease-in-out infinite; }
+
+    /* ABOUT */
+    section { padding: 7rem 3rem; }
+
+    .section-label {
+      font-size: 0.65rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 3rem;
+      display: flex; align-items: center; gap: 1rem;
+    }
+    .section-label::before {
+      content: '';
+      display: block; width: 40px; height: 1px;
+      background: var(--gold);
+    }
+
+    .about {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 6rem;
+      align-items: start;
+      border-top: 1px solid var(--line);
+    }
+
+    .about-left h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.2rem, 4vw, 3.2rem);
+      line-height: 1.15;
+      font-weight: 400;
+    }
+
+    .about-left h2 em {
+      font-style: italic;
+      color: var(--gold);
+    }
+
+    .about-right p {
+      font-size: 0.88rem;
+      line-height: 2;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+    }
+    .about-right p strong { color: var(--ink); font-weight: 400; }
+
+    .skills-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0;
+      margin-top: 3rem;
+      border-top: 1px solid var(--line);
+      border-left: 1px solid var(--line);
+    }
+
+    .skill-item {
+      padding: 1.2rem 1.4rem;
+      border-bottom: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      display: flex; align-items: center; gap: 0.7rem;
+      transition: background 0.25s;
+    }
+    .skill-item:hover { background: var(--cream); }
+    .skill-item::before {
+      content: '▸';
+      color: var(--gold);
+      font-size: 0.6rem;
+    }
+
+    /* EXPERTISE */
+    .expertise { border-top: 1px solid var(--line); }
+
+    .expertise-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0;
+      border-top: 1px solid var(--line);
+      border-left: 1px solid var(--line);
+      margin-top: 1rem;
+    }
+
+    .expertise-card {
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      padding: 2.5rem 2rem;
+      position: relative;
+      overflow: hidden;
+      transition: background 0.3s;
+    }
+    .expertise-card:hover { background: var(--cream); }
+
+    .expertise-card .number {
+      font-family: 'Playfair Display', serif;
+      font-size: 3.5rem;
+      font-weight: 700;
+      color: var(--line);
+      position: absolute;
+      top: 1rem; right: 1.5rem;
+      line-height: 1;
+      transition: color 0.3s;
+    }
+    .expertise-card:hover .number { color: var(--gold-light); }
+
+    .expertise-card h3 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin-bottom: 1rem;
+    }
+
+    .expertise-card p {
+      font-size: 0.78rem;
+      line-height: 1.9;
+      color: var(--muted);
+    }
+
+    /* WORK/PROJECTS */
+    .work { border-top: 1px solid var(--line); }
+
+    .projects-list {
+      margin-top: 1rem;
+      border-top: 1px solid var(--line);
+    }
+
+    .project-item {
+      display: grid;
+      grid-template-columns: 0.5fr 2fr 1fr 0.8fr;
+      gap: 2rem;
+      align-items: center;
+      padding: 2rem 0;
+      border-bottom: 1px solid var(--line);
+      cursor: none;
+      transition: background 0.25s;
+    }
+    .project-item:hover { background: var(--cream); padding-left: 1rem; padding-right: 1rem; margin: 0 -1rem; }
+
+    .project-num {
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      color: var(--gold);
+    }
+
+    .project-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.3rem;
+      font-weight: 400;
+    }
+
+    .project-tag {
+      font-size: 0.65rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      padding: 0.3rem 0.7rem;
+      justify-self: start;
+    }
+
+    .project-year {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    /* CONTACT */
+    .contact {
+      border-top: 1px solid var(--line);
+      background: var(--ink);
+      color: var(--paper);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4rem;
+      align-items: center;
+    }
+
+    .contact .section-label { color: var(--gold); }
+    .contact .section-label::before { background: var(--gold); }
+
+    .contact h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.5rem, 5vw, 4rem);
+      line-height: 1.1;
+      font-weight: 400;
+    }
+    .contact h2 em { font-style: italic; color: var(--gold); }
+
+    .contact-right { display: flex; flex-direction: column; gap: 1.5rem; }
+
+    .contact-link {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.4rem 1.6rem;
+      border: 1px solid rgba(255,255,255,0.1);
+      color: var(--paper);
+      text-decoration: none;
+      font-size: 0.72rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      transition: background 0.25s, border-color 0.25s;
+    }
+    .contact-link:hover { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+    .contact-link svg { width: 16px; opacity: 0.5; }
+    .contact-link:hover svg { opacity: 1; }
+
+    /* FOOTER */
+    footer {
+      padding: 2rem 3rem;
+      display: flex; justify-content: space-between; align-items: center;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      background: var(--ink);
+      color: rgba(245,240,232,0.3);
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    /* MOBILE NAV OVERLAY */
+    .mobile-nav {
+      position: fixed; inset: 0;
+      background: var(--ink);
+      z-index: 200;
+      display: flex; flex-direction: column;
+      justify-content: center; align-items: center;
+      gap: 2.5rem;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.4s;
+    }
+    .mobile-nav.open { opacity: 1; pointer-events: all; }
+    .mobile-nav a {
+      font-family: 'Playfair Display', serif;
+      font-size: 2.5rem;
+      font-weight: 400;
+      color: var(--paper);
+      text-decoration: none;
+      opacity: 0.7;
+      transition: opacity 0.2s, color 0.2s;
+    }
+    .mobile-nav a:hover { opacity: 1; color: var(--gold); }
+    .mobile-nav-close {
+      position: absolute; top: 1.5rem; right: 3rem;
+      background: none; border: none; cursor: none;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      color: var(--paper);
+      text-transform: uppercase;
+      opacity: 0.4;
+    }
+
+    /* SCROLL REVEAL */
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .reveal.visible { opacity: 1; transform: none; }
+
+    /* ANIMATIONS */
+    @keyframes fadeUp {
+      to { opacity: 1; transform: translateY(0); }
+      from { opacity: 0; transform: translateY(20px); }
+    }
+    @keyframes fadeIn {
+      to { opacity: 1; }
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* CHART ANIMATION */
+    .bar { transition: height 1.2s cubic-bezier(0.23,1,0.32,1); }
+
+    /* RESPONSIVE */
+    @media (max-width: 900px) {
+      nav { padding: 1.2rem 1.5rem; }
+      .nav-links { display: none; }
+      .hamburger { display: flex; }
+
+      .hero {
+        grid-template-columns: 1fr;
+        padding: 7rem 1.5rem 3rem;
+        gap: 3rem;
+      }
+      .hero-right { display: none; }
+
+      section { padding: 4.5rem 1.5rem; }
+
+      .about {
+        grid-template-columns: 1fr;
+        gap: 2.5rem;
+      }
+
+      .expertise-grid { grid-template-columns: 1fr; }
+
+      .project-item {
+        grid-template-columns: 0.5fr 1fr;
+        grid-template-rows: auto auto;
+      }
+      .project-tag, .project-year { display: none; }
+
+      .contact {
+        grid-template-columns: 1fr;
+        gap: 3rem;
+        padding: 4.5rem 1.5rem;
+      }
+
+      footer { flex-direction: column; gap: 0.5rem; text-align: center; }
+
+      .skills-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 480px) {
+      .hero-name { font-size: 3.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Custom cursor -->
+  <div class="cursor" id="cursor"></div>
+  <div class="cursor-ring" id="cursorRing"></div>
+
+  <!-- Mobile nav overlay -->
+  <div class="mobile-nav" id="mobileNav">
+    <button class="mobile-nav-close" id="mobileClose">Close ✕</button>
+    <a href="#about" onclick="closeMobile()">About</a>
+    <a href="#expertise" onclick="closeMobile()">Expertise</a>
+    <a href="#work" onclick="closeMobile()">Work</a>
+    <a href="#contact" onclick="closeMobile()">Contact</a>
+  </div>
+
+  <!-- NAV -->
+  <nav>
+    <a class="nav-logo" href="#">Funmi</a>
+    <ul class="nav-links">
+      <li><a href="#about">About</a></li>
+      <li><a href="#expertise">Expertise</a></li>
+      <li><a href="#work">Work</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+    <button class="hamburger" id="hamburger" onclick="openMobile()">
+      <span></span><span></span><span></span>
+    </button>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero" id="home">
+    <div class="hero-bg-grid"></div>
+    <div class="hero-left">
+      <p class="hero-eyebrow">— Available for consulting</p>
+      <h1 class="hero-name">
+        Funmi<br><em>Economist</em>
+      </h1>
+      <p class="hero-tagline">
+        Translating complex economic data into clear, actionable insights.
+        Bridging the gap between rigorous analysis and real-world policy decisions.
+      </p>
+      <a href="#contact" class="hero-cta">
+        Start a conversation
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M5 12h14M12 5l7 7-7 7"/>
+        </svg>
+      </a>
+    </div>
+    <div class="hero-right">
+      <div class="hero-graphic">
+        <!-- Animated economic chart SVG -->
+        <svg viewBox="0 0 420 420" fill="none" xmlns="http://www.w3.org/2000/svg" id="heroChart">
+          <!-- Background circle -->
+          <circle cx="210" cy="210" r="195" stroke="#c9a84c" stroke-width="0.5" stroke-dasharray="4 8" opacity="0.3"
+            style="animation: spin 40s linear infinite; transform-origin: 210px 210px;"/>
+          <circle cx="210" cy="210" r="155" stroke="#0d0d0d" stroke-width="0.3" opacity="0.1"/>
+
+          <!-- Grid lines -->
+          <line x1="60" y1="320" x2="370" y2="320" stroke="#0d0d0d" stroke-width="0.8" opacity="0.15"/>
+          <line x1="60" y1="270" x2="370" y2="270" stroke="#0d0d0d" stroke-width="0.5" opacity="0.1" stroke-dasharray="4 4"/>
+          <line x1="60" y1="220" x2="370" y2="220" stroke="#0d0d0d" stroke-width="0.5" opacity="0.1" stroke-dasharray="4 4"/>
+          <line x1="60" y1="170" x2="370" y2="170" stroke="#0d0d0d" stroke-width="0.5" opacity="0.1" stroke-dasharray="4 4"/>
+          <line x1="60" y1="120" x2="370" y2="120" stroke="#0d0d0d" stroke-width="0.5" opacity="0.1" stroke-dasharray="4 4"/>
+
+          <!-- Bars -->
+          <rect x="80" y="240" width="36" height="80" fill="#c9a84c" opacity="0.3" rx="1"
+            style="animation: growBar 1.2s 0.8s cubic-bezier(0.23,1,0.32,1) both; transform-origin: 98px 320px; transform: scaleY(0)"/>
+          <rect x="135" y="190" width="36" height="130" fill="#c9a84c" opacity="0.5" rx="1"
+            style="animation: growBar 1.2s 1.0s cubic-bezier(0.23,1,0.32,1) both; transform-origin: 153px 320px; transform: scaleY(0)"/>
+          <rect x="190" y="155" width="36" height="165" fill="#c9a84c" opacity="0.7" rx="1"
+            style="animation: growBar 1.2s 1.2s cubic-bezier(0.23,1,0.32,1) both; transform-origin: 208px 320px; transform: scaleY(0)"/>
+          <rect x="245" y="135" width="36" height="185" fill="#c9a84c" opacity="0.85" rx="1"
+            style="animation: growBar 1.2s 1.4s cubic-bezier(0.23,1,0.32,1) both; transform-origin: 263px 320px; transform: scaleY(0)"/>
+          <rect x="300" y="110" width="36" height="210" fill="#c9a84c" rx="1"
+            style="animation: growBar 1.2s 1.6s cubic-bezier(0.23,1,0.32,1) both; transform-origin: 318px 320px; transform: scaleY(0)"/>
+
+          <!-- Trend line -->
+          <polyline points="98,240 153,190 208,155 263,135 318,110"
+            stroke="#2a4a3e" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"
+            style="stroke-dasharray: 300; stroke-dashoffset: 300; animation: drawLine 1.5s 2s ease forwards;"/>
+
+          <!-- Dots on trend -->
+          <circle cx="98" cy="240" r="4" fill="#2a4a3e" opacity="0" style="animation: fadeIn 0.3s 2.2s forwards;"/>
+          <circle cx="153" cy="190" r="4" fill="#2a4a3e" opacity="0" style="animation: fadeIn 0.3s 2.4s forwards;"/>
+          <circle cx="208" cy="155" r="4" fill="#2a4a3e" opacity="0" style="animation: fadeIn 0.3s 2.6s forwards;"/>
+          <circle cx="263" cy="135" r="4" fill="#2a4a3e" opacity="0" style="animation: fadeIn 0.3s 2.8s forwards;"/>
+          <circle cx="318" cy="110" r="5" fill="#c9a84c" opacity="0" style="animation: fadeIn 0.3s 3.0s forwards;"/>
+
+          <style>
+            @keyframes growBar { to { transform: scaleY(1); } }
+            @keyframes drawLine { to { stroke-dashoffset: 0; } }
+            @keyframes fadeIn { to { opacity: 1; } }
+          </style>
+        </svg>
+
+        <!-- Stat pills -->
+        <div class="hero-stat-pill pill-1">
+          <span class="num">8+</span>
+          <span class="label">Years of Research</span>
+        </div>
+        <div class="hero-stat-pill pill-2">
+          <span class="num">30+</span>
+          <span class="label">Policy Reports</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section id="about" class="about">
+    <div class="about-left reveal">
+      <div class="section-label">About</div>
+      <h2>Data-driven.<br><em>Human-centered.</em></h2>
+    </div>
+    <div class="about-right reveal">
+      <p>
+        I'm <strong>Funmi</strong>, an economist with a deep commitment to understanding the forces that shape economies — from macroeconomic policy and financial systems to development economics and behavioral patterns.
+      </p>
+      <p>
+        My work sits at the intersection of <strong>rigorous quantitative analysis</strong> and real-world impact. I translate complex models into insights that decision-makers can act on, whether in government, private sector, or civil society.
+      </p>
+      <p>
+        I believe economics is ultimately about people — and every dataset tells a human story worth understanding.
+      </p>
+
+      <div class="skills-grid">
+        <div class="skill-item">Econometrics</div>
+        <div class="skill-item">Policy Analysis</div>
+        <div class="skill-item">Development Economics</div>
+        <div class="skill-item">Financial Modeling</div>
+        <div class="skill-item">Data Visualization</div>
+        <div class="skill-item">Macroeconomics</div>
+        <div class="skill-item">Behavioral Economics</div>
+        <div class="skill-item">R & Stata</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXPERTISE -->
+  <section id="expertise" class="expertise">
+    <div class="section-label reveal">Areas of Expertise</div>
+    <div class="expertise-grid">
+      <div class="expertise-card reveal">
+        <span class="number">01</span>
+        <h3>Economic Research</h3>
+        <p>Designing and executing rigorous studies using advanced econometric methods. Turning raw data into peer-quality analysis with clear, actionable conclusions.</p>
+      </div>
+      <div class="expertise-card reveal" style="transition-delay:0.1s">
+        <span class="number">02</span>
+        <h3>Policy Advisory</h3>
+        <p>Supporting government bodies, NGOs, and institutions with evidence-based policy recommendations. Bridging the gap between academic research and practical governance.</p>
+      </div>
+      <div class="expertise-card reveal" style="transition-delay:0.2s">
+        <span class="number">03</span>
+        <h3>Development Finance</h3>
+        <p>Analysing investment flows, fiscal sustainability, and economic growth across emerging markets — with a focus on sub-Saharan Africa and frontier economies.</p>
+      </div>
+      <div class="expertise-card reveal" style="transition-delay:0.3s">
+        <span class="number">04</span>
+        <h3>Macroeconomic Forecasting</h3>
+        <p>Building forward-looking models to project inflation, GDP trajectories, and monetary policy outcomes. Supporting institutional decisions with probabilistic scenario analysis.</p>
+      </div>
+      <div class="expertise-card reveal" style="transition-delay:0.4s">
+        <span class="number">05</span>
+        <h3>Behavioural Insights</h3>
+        <p>Applying behavioural economics frameworks to understand how individuals and institutions deviate from classical models — and how to design better interventions.</p>
+      </div>
+      <div class="expertise-card reveal" style="transition-delay:0.5s">
+        <span class="number">06</span>
+        <h3>Data & Communication</h3>
+        <p>Transforming complex findings into compelling visual narratives and reports. Making economics accessible without sacrificing depth or intellectual rigour.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- WORK -->
+  <section id="work" class="work">
+    <div class="section-label reveal">Selected Work</div>
+    <div class="projects-list">
+      <div class="project-item reveal">
+        <span class="project-num">01</span>
+        <h3 class="project-title">Inflation Dynamics in West African Economies</h3>
+        <span class="project-tag">Research Paper</span>
+        <span class="project-year">2024</span>
+      </div>
+      <div class="project-item reveal">
+        <span class="project-num">02</span>
+        <h3 class="project-title">Fiscal Policy & Debt Sustainability: A Case Study</h3>
+        <span class="project-tag">Policy Brief</span>
+        <span class="project-year">2023</span>
+      </div>
+      <div class="project-item reveal">
+        <span class="project-num">03</span>
+        <h3 class="project-title">Informal Labour Markets & Productivity Gaps</h3>
+        <span class="project-tag">Working Paper</span>
+        <span class="project-year">2023</span>
+      </div>
+      <div class="project-item reveal">
+        <span class="project-num">04</span>
+        <h3 class="project-title">Digital Financial Inclusion Index — Nigeria 2022</h3>
+        <span class="project-tag">Report</span>
+        <span class="project-year">2022</span>
+      </div>
+      <div class="project-item reveal">
+        <span class="project-num">05</span>
+        <h3 class="project-title">Behavioural Nudges in Tax Compliance</h3>
+        <span class="project-tag">Experimental Study</span>
+        <span class="project-year">2022</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section id="contact" class="contact">
+    <div class="contact-left reveal">
+      <div class="section-label">Get in touch</div>
+      <h2>Let's work<br><em>together.</em></h2>
+    </div>
+    <div class="contact-right reveal">
+      <a href="mailto:funmi@example.com" class="contact-link">
+        funmi@example.com
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M5 12h14M12 5l7 7-7 7"/>
+        </svg>
+      </a>
+      <a href="https://linkedin.com" target="_blank" class="contact-link">
+        LinkedIn
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M5 12h14M12 5l7 7-7 7"/>
+        </svg>
+      </a>
+      <a href="#" class="contact-link">
+        Download CV
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M12 5v14M5 12l7 7 7-7"/>
+        </svg>
+      </a>
+    </div>
+  </section>
+
+  <footer>
+    <span>© 2026 Funmi</span>
+    <span>Economist · Researcher · Analyst</span>
+  </footer>
+
+  <script>
+    // Custom cursor
+    const cursor = document.getElementById('cursor');
+    const ring = document.getElementById('cursorRing');
+    let mx = 0, my = 0, rx = 0, ry = 0;
+
+    document.addEventListener('mousemove', e => {
+      mx = e.clientX; my = e.clientY;
+      cursor.style.transform = `translate(${mx - 5}px, ${my - 5}px)`;
+    });
+
+    // Lag ring
+    function animRing() {
+      rx += (mx - rx) * 0.12;
+      ry += (my - ry) * 0.12;
+      ring.style.transform = `translate(${rx - 18}px, ${ry - 18}px)`;
+      requestAnimationFrame(animRing);
+    }
+    animRing();
+
+    document.querySelectorAll('a, button, .project-item, .expertise-card').forEach(el => {
+      el.addEventListener('mouseenter', () => ring.classList.add('expand'));
+      el.addEventListener('mouseleave', () => ring.classList.remove('expand'));
+    });
+
+    // Scroll reveal
+    const reveals = document.querySelectorAll('.reveal');
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); }
+      });
+    }, { threshold: 0.12 });
+    reveals.forEach(r => obs.observe(r));
+
+    // Mobile nav
+    function openMobile() { document.getElementById('mobileNav').classList.add('open'); }
+    function closeMobile() { document.getElementById('mobileNav').classList.remove('open'); }
+    document.getElementById('mobileClose').addEventListener('click', closeMobile);
+  </script>
+</body>
+</html>
